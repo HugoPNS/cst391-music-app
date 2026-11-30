@@ -15,7 +15,7 @@ export default function Home() {
         />
         <div className={styles.intro}>
           <h1>
-            To get started, edit the{" "}
+            To get started, edit the Hugo Nkusi Singiza{" "}
             <code className={styles.code}>page.tsx</code> file.
           </h1>
           <p>
