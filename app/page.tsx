@@ -1,69 +1,78 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+// app/page.tsx
+// Home route ("/"). Replaces App.js from the React app.
+// Uses hooks, so it is a Client Component.
+"use client";
 
-export default function Home() {
-  return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the Hugo Nkusi Singiza{" "}
-            <code className={styles.code}>page.tsx</code> file.
-          </h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
+import { useEffect, useState } from "react";
+import { get } from "@/lib/apiClient";
+import { Album } from "@/lib/types";
+import SearchAlbum from "./components/SearchAlbum";
+
+// GET URL used to load the albums.
+// DEMO: change to "/albums-broken" to show the error state, then change it back.
+const ALBUMS_URL = "/albums";
+
+export default function Page() {
+  const [searchPhrase, setSearchPhrase] = useState("");
+  const [albumList, setAlbumList] = useState<Album[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Load albums once when the page mounts (relative path via apiClient).
+  useEffect(() => {
+    let active = true;
+    get<Album[]>(ALBUMS_URL)
+      .then((data) => {
+        if (!active) return;
+        setAlbumList(data);
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : "Unknown error");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const updateSearchResults = (phrase: string) => {
+    setSearchPhrase(phrase);
+  };
+
+  // Filter by description (same rule as the React app).
+  const renderedList = albumList.filter((album) =>
+    (album.description ?? "").toLowerCase().includes(searchPhrase.toLowerCase())
+  );
+
+  if (loading) {
+    return (
+      <main className="container py-4">
+        <p>Loading albums...</p>
+      </main>
+    );
+  }
+
+  // Error state replaces the album list.
+  if (error) {
+    return (
+      <main className="container py-4">
+        <div className="alert alert-danger" role="alert">
+          <h4 className="alert-heading">Could not load albums</h4>
+          <p className="mb-0">
+            The request to <code>/api{ALBUMS_URL}</code> failed: {error}
           </p>
         </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
       </main>
-    </div>
+    );
+  }
+
+  return (
+    <main>
+      <SearchAlbum updateSearchResults={updateSearchResults} albumList={renderedList} />
+    </main>
   );
 }
